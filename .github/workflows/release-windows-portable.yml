@@ -25,25 +25,39 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: 'npm'
+          node-version: '22'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install npm dependencies & run tests
         run: |
-          npm ci
+          npm install
           npm test
           npm run lint
 
       - name: Generate Tauri Windows icons from app logo
+        shell: pwsh
         run: |
-          npx @tauri-apps/cli icon src/assets/images/lottery_pic_logo_1796394187348.jpg
+          Add-Type -AssemblyName System.Drawing
+          $srcPath = (Resolve-Path "src/assets/images/lottery_pic_logo_1796394187348.jpg").Path
+          $src = [System.Drawing.Image]::FromFile($srcPath)
+          $cropSize = [int]($src.Width * 0.72)
+          $offset = [int](($src.Width - $cropSize) / 2)
+          $bmp = New-Object System.Drawing.Bitmap(1024, 1024)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $g.DrawImage($src, (New-Object System.Drawing.Rectangle(0, 0, 1024, 1024)), $offset, $offset, $cropSize, $cropSize, [System.Drawing.GraphicsUnit]::Pixel)
+          $g.Dispose()
+          $src.Dispose()
+          New-Item -ItemType Directory -Force -Path "src-tauri/icons" | Out-Null
+          $pngPath = Join-Path (Get-Location) "src-tauri/app-icon.png"
+          $bmp.Save($pngPath, [System.Drawing.Imaging.ImageFormat]::Png)
+          $bmp.Dispose()
+          npx --yes @tauri-apps/cli@^2 icon src-tauri/app-icon.png
 
       - name: Build portable Windows x64 executable
-        run: |
-          npx @tauri-apps/cli build --no-bundle
+        run: npx --yes @tauri-apps/cli@^2 build --no-bundle
 
       - name: Package Portable ZIP
         shell: pwsh
@@ -61,6 +75,7 @@ jobs:
         with:
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
           name: Lottery Pic ${{ github.event.inputs.release_tag || github.ref_name }} (Windows x64 Portable)
+          make_latest: true
           files: |
             LotteryPic-*-win64-portable.zip
             LotteryPic-*-win64.exe

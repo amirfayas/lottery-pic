@@ -382,3 +382,106 @@ test('compares GitHub release semver tags accurately', () => {
   assert.equal(compareSemver('v0.9.9', '1.0.0'), -1);
 });
 
+test('parses WebP VP8X container dimensions and alpha flag', () => {
+  // RIFF .... WEBP VP8X (10 bytes payload: width-1=799, height-1=999)
+  const wMinus1 = 799; // 800 px
+  const hMinus1 = 999; // 1000 px
+  const webp = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, // RIFF
+    0x1a, 0x00, 0x00, 0x00,
+    0x57, 0x45, 0x42, 0x50, // WEBP
+    0x56, 0x50, 0x38, 0x58, // VP8X
+    0x0a, 0x00, 0x00, 0x00, // chunk size 10
+    0x10, 0x00, 0x00, 0x00, // flags (alpha bit 0x10)
+    wMinus1 & 0xff, (wMinus1 >> 8) & 0xff, (wMinus1 >> 16) & 0xff,
+    hMinus1 & 0xff, (hMinus1 >> 8) & 0xff, (hMinus1 >> 16) & 0xff,
+  ]);
+  const meta = parseImageBytes(webp, 'image/webp');
+  assert.equal(meta.isValidContainer, true);
+  assert.equal(meta.format, 'WebP');
+  assert.equal(meta.width, 800);
+  assert.equal(meta.height, 1000);
+  assert.equal(meta.hasAlphaChannel, true);
+});
+
+test('computes dynamic range p05 accurately when bin 0 exceeds 5%', () => {
+  // 50% pure black (0), 50% pure white (255) -> p05 = 0, p95 = 255 -> span = 255
+  const highContrast = makeFakeImageData(40, 40, (x) =>
+    x < 20 ? [0, 0, 0, 255] : [255, 255, 255, 255]
+  );
+  const q = analyzeImageQuality(highContrast);
+  assert.equal(q.dynamicRangeSpan, 255);
+});
+
+test('localizes validation report summary and checks cleanly into Persian', () => {
+  const sourceMeta = parseImageBytes(
+    buildMinimalJpegWithExifOrientation(1200, 1600, 1, false),
+    'image/jpeg'
+  );
+  const exportedMeta = parseImageBytes(
+    buildMinimalJpegWithExifOrientation(600, 600, 1, false),
+    'image/jpeg'
+  );
+  exportedMeta.fileSizeBytes = 95_000;
+
+  const faReport = buildValidationReport({
+    sourceMeta,
+    faceResult: {
+      faceCount: 0,
+      allBoundingBoxes: [],
+      primaryHead: null,
+      detectorUsed: 'ssd_mobilenetv1',
+    },
+    quality: {
+      sharpnessLaplacianVar: 90,
+      edgeStrength: 15,
+      noiseEstimate: 1.5,
+      blockinessScore: 0.04,
+      meanLuminance: 180,
+      faceMeanLuminance: 140,
+      clippedWhiteRatio: 0,
+      crushedBlackRatio: 0,
+      dynamicRangeSpan: 150,
+      isGrayscale: false,
+    },
+    lighting: null,
+    background: {
+      meanRgb: [244, 244, 244],
+      meanLab: [96, 0, 0],
+      uniformityScore: 0.95,
+      textureEnergy: 1.0,
+      shadowDeltaLuminance: 3,
+      distractionEdgeRatio: 0.001,
+      backgroundSuitability: 'white',
+      confidence: 'high',
+    },
+    processed: {
+      blob: new Blob(),
+      objectUrl: 'blob:test',
+      exportedBytes: new Uint8Array(95_000),
+      exportedMetadata: exportedMeta,
+      jpegQualityUsed: 0.94,
+      excessiveCompressionRequired: false,
+      cropUsed: {
+        x: 0,
+        y: 200,
+        size: 1200,
+        wasConstrainedByBounds: false,
+        requiresUpscaling: false,
+      },
+      operationsPerformed: [],
+      finalMetrics: {
+        headHeightRatio: null,
+        eyeHeightFromBottomRatio: null,
+        horizontalCenterRatio: null,
+      },
+    },
+    langCode: 'fa',
+  });
+
+  assert.equal(faReport.overallTechnicalReady, false);
+  assert.ok(faReport.summaryTitle.includes('عدم تأیید'));
+  assert.ok(faReport.recommendations.some((r) => r.includes('چهره‌ای تشخیص داده نشد')));
+});
+
+

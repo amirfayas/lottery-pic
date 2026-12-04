@@ -45,13 +45,36 @@ let modelsLoadedPromise: Promise<void> | null = null;
 export async function ensureLocalFaceModelsLoaded(modelBasePath = '/models'): Promise<void> {
   if (!modelsLoadedPromise) {
     modelsLoadedPromise = (async () => {
+      const tfRuntime = faceapi.tf as unknown as {
+        ready?: () => Promise<void>;
+        setBackend?: (name: string) => Promise<boolean>;
+      };
+
+      try {
+        if (typeof tfRuntime.ready === 'function') {
+          await tfRuntime.ready();
+        }
+      } catch {
+        // Fallback cleanly to CPU backend if WebGL fails on driverless VMs
+        if (typeof tfRuntime.setBackend === 'function') {
+          await tfRuntime.setBackend('cpu');
+        }
+        if (typeof tfRuntime.ready === 'function') {
+          await tfRuntime.ready();
+        }
+      }
+
       await Promise.all([
         faceapi.nets.ssdMobilenetv1.loadFromUri(modelBasePath),
         faceapi.nets.tinyFaceDetector.loadFromUri(modelBasePath),
         faceapi.nets.faceLandmark68Net.loadFromUri(modelBasePath),
         faceapi.nets.faceExpressionNet.loadFromUri(modelBasePath),
       ]);
-    })();
+    })().catch((err) => {
+      // Allow clean retry on subsequent calls
+      modelsLoadedPromise = null;
+      throw err;
+    });
   }
   return modelsLoadedPromise;
 }
@@ -71,16 +94,48 @@ function distance(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/**
+ * Downscales oversized canvases (e.g. 12MP/24MP smartphone shots) to <= 1024px
+ * for fast, WebGL-safe neural inference, returning the scale multiplier back to original pixels.
+ */
+function createDetectionCanvas(source: HTMLCanvasElement): {
+  detectCanvas: HTMLCanvasElement;
+  scaleToSource: number;
+} {
+  const maxDim = Math.max(source.width, source.height);
+  const targetMax = 1024;
+  if (maxDim <= targetMax) {
+    return { detectCanvas: source, scaleToSource: 1 };
+  }
+  const ratio = targetMax / maxDim;
+  const detectCanvas = document.createElement('canvas');
+  detectCanvas.width = Math.max(1, Math.round(source.width * ratio));
+  detectCanvas.height = Math.max(1, Math.round(source.height * ratio));
+  const ctx = detectCanvas.getContext('2d');
+  if (!ctx) {
+    return { detectCanvas: source, scaleToSource: 1 };
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, detectCanvas.width, detectCanvas.height);
+  return {
+    detectCanvas,
+    scaleToSource: source.width / detectCanvas.width,
+  };
+}
+
 export async function analyzeFacesLocally(
   canvas: HTMLCanvasElement,
   imageData: ImageData
 ): Promise<FaceAnalysisResult> {
   await ensureLocalFaceModelsLoaded();
 
+  const { detectCanvas, scaleToSource } = createDetectionCanvas(canvas);
+
   // Primary high-accuracy pass with SSD MobileNet v1
   let detectorUsed: 'ssd_mobilenetv1' | 'tiny_face_detector' = 'ssd_mobilenetv1';
   let detections = await faceapi
-    .detectAllFaces(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.36 }))
+    .detectAllFaces(detectCanvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.36 }))
     .withFaceLandmarks()
     .withFaceExpressions();
 
@@ -88,16 +143,19 @@ export async function analyzeFacesLocally(
   if (detections.length === 0) {
     detectorUsed = 'tiny_face_detector';
     detections = await faceapi
-      .detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 }))
+      .detectAllFaces(
+        detectCanvas,
+        new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 })
+      )
       .withFaceLandmarks()
       .withFaceExpressions();
   }
 
   const allBoundingBoxes = detections.map((d) => ({
-    x: d.detection.box.x,
-    y: d.detection.box.y,
-    width: d.detection.box.width,
-    height: d.detection.box.height,
+    x: d.detection.box.x * scaleToSource,
+    y: d.detection.box.y * scaleToSource,
+    width: d.detection.box.width * scaleToSource,
+    height: d.detection.box.height * scaleToSource,
     score: Math.round(d.detection.score * 1000) / 1000,
   }));
 
@@ -110,27 +168,29 @@ export async function analyzeFacesLocally(
     };
   }
 
-  // Pick largest face as primary for diagnostic preview even if multiple faces exist
   const sorted = [...detections].sort(
     (a, b) =>
       b.detection.box.width * b.detection.box.height -
       a.detection.box.width * a.detection.box.height
   );
   const best = sorted[0];
-  const pts: Point2D[] = best.landmarks.positions.map((p) => ({ x: p.x, y: p.y }));
+  const pts: Point2D[] = best.landmarks.positions.map((p) => ({
+    x: p.x * scaleToSource,
+    y: p.y * scaleToSource,
+  }));
 
-  // 68-point facial landmark indices:
-  // 0..16: jawline (8 = chin bottom)
-  // 17..26: eyebrows
-  // 27..35: nose (30 = nose tip)
-  // 36..41: subject's right eye (viewer's left)
-  // 42..47: subject's left eye (viewer's right)
-  // 48..67: mouth (62 = upper inner lip, 66 = lower inner lip, 48 & 54 = corners)
+  const scaledBox = {
+    x: best.detection.box.x * scaleToSource,
+    y: best.detection.box.y * scaleToSource,
+    width: best.detection.box.width * scaleToSource,
+    height: best.detection.box.height * scaleToSource,
+  };
+
   const viewerLeftEye = averagePoint(pts.slice(36, 42));
   const viewerRightEye = averagePoint(pts.slice(42, 48));
   const chinPoint = pts[8] || {
-    x: best.detection.box.x + best.detection.box.width * 0.5,
-    y: best.detection.box.y + best.detection.box.height,
+    x: scaledBox.x + scaledBox.width * 0.5,
+    y: scaledBox.y + scaledBox.height,
   };
   const noseTip = pts[30] || {
     x: (viewerLeftEye.x + viewerRightEye.x) * 0.5,
@@ -140,7 +200,7 @@ export async function analyzeFacesLocally(
   const highestBrowY =
     browPts.length > 0
       ? Math.min(...browPts.map((p) => p.y))
-      : best.detection.box.y + best.detection.box.height * 0.15;
+      : scaledBox.y + scaledBox.height * 0.15;
 
   const eyeLineY = (viewerLeftEye.y + viewerRightEye.y) * 0.5;
   const faceCenterX = (viewerLeftEye.x + viewerRightEye.x + noseTip.x) / 3;
@@ -150,32 +210,31 @@ export async function analyzeFacesLocally(
     highestBrowY,
     chinPoint.y,
     faceCenterX,
-    best.detection.box.width
+    scaledBox.width
   );
 
   const headHeightPx = Math.max(10, chinPoint.y - topOfHeadY);
 
-  // Head tilt (roll in degrees)
   const dx = viewerRightEye.x - viewerLeftEye.x;
   const dy = viewerRightEye.y - viewerLeftEye.y;
   const rollDegrees = Math.round((Math.atan2(dy, dx) * 180) / Math.PI * 10) / 10;
 
-  // Yaw asymmetry (horizontal nose centering between eyes)
   const interOcular = Math.max(1, distance(viewerLeftEye, viewerRightEye));
   const leftToNose = Math.abs(noseTip.x - viewerLeftEye.x);
   const rightToNose = Math.abs(viewerRightEye.x - noseTip.x);
-  const yawAsymmetryRatio = Math.round((Math.abs(leftToNose - rightToNose) / interOcular) * 1000) / 1000;
+  const yawAsymmetryRatio =
+    Math.round((Math.abs(leftToNose - rightToNose) / interOcular) * 1000) / 1000;
 
-  // Mouth opening ratio (inner lip height vs mouth width)
   const upperInnerLip = pts[62];
   const lowerInnerLip = pts[66];
   const mouthLeft = pts[48];
   const mouthRight = pts[54];
-  const mouthWidth = mouthLeft && mouthRight ? Math.max(1, distance(mouthLeft, mouthRight)) : interOcular * 0.8;
-  const mouthOpenDist = upperInnerLip && lowerInnerLip ? distance(upperInnerLip, lowerInnerLip) : 0;
+  const mouthWidth =
+    mouthLeft && mouthRight ? Math.max(1, distance(mouthLeft, mouthRight)) : interOcular * 0.8;
+  const mouthOpenDist =
+    upperInnerLip && lowerInnerLip ? distance(upperInnerLip, lowerInnerLip) : 0;
   const mouthOpenRatio = Math.round((mouthOpenDist / mouthWidth) * 1000) / 1000;
 
-  // Expression scores
   const expressions = best.expressions as unknown as Record<string, number>;
   let dominantExpression = 'neutral';
   let maxScore = 0;
@@ -191,12 +250,7 @@ export async function analyzeFacesLocally(
     allBoundingBoxes,
     detectorUsed,
     primaryHead: {
-      boundingBox: {
-        x: best.detection.box.x,
-        y: best.detection.box.y,
-        width: best.detection.box.width,
-        height: best.detection.box.height,
-      },
+      boundingBox: scaledBox,
       topOfHeadY,
       chinY: chinPoint.y,
       headHeightPx,

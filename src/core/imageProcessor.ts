@@ -47,35 +47,78 @@ export interface ProcessedOutput {
   };
 }
 
+async function loadHtmlImageFallback(file: Blob): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Failed to decode image file.'));
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function decodeImageToNormalizedCanvas(
   file: Blob,
   metadata: ParsedImageMetadata
 ): Promise<{ canvas: HTMLCanvasElement; imageData: ImageData }> {
-  const bitmap = await createImageBitmap(file, {
-    imageOrientation: 'from-image',
-    colorSpaceConversion: 'default',
-  });
+  let sourceDrawable: ImageBitmap | HTMLImageElement;
+  let width = 0;
+  let height = 0;
+
+  try {
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: 'from-image',
+      colorSpaceConversion: 'default',
+    });
+    sourceDrawable = bitmap;
+    width = bitmap.width;
+    height = bitmap.height;
+  } catch {
+    const img = await loadHtmlImageFallback(file);
+    sourceDrawable = img;
+    width = img.naturalWidth;
+    height = img.naturalHeight;
+  }
 
   const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
   if (!ctx) {
-    bitmap.close();
+    if ('close' in sourceDrawable) sourceDrawable.close();
     throw new Error('2D canvas rendering context is unavailable.');
   }
 
-  // If PNG/WebP had transparency, composite cleanly onto white before analysis
   if (metadata.hasAlphaChannel) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  ctx.drawImage(sourceDrawable, 0, 0);
+  if ('close' in sourceDrawable) sourceDrawable.close();
 
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   return { canvas, imageData };
+}
+
+export function createCanvasPreviewObjectUrl(canvas: HTMLCanvasElement): Promise<string> {
+  return new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(URL.createObjectURL(blob));
+        } else {
+          resolve(canvas.toDataURL('image/jpeg', 0.92));
+        }
+      },
+      'image/jpeg',
+      0.93
+    );
+  });
 }
 
 export function computeOptimalDvCrop(

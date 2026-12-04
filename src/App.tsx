@@ -36,6 +36,7 @@ import { parseImageBytes, type ParsedImageMetadata } from './core/exifParser';
 import { analyzeFacesLocally, type FaceAnalysisResult } from './core/faceAnalyzer';
 import { LANGUAGES, type SupportedLanguage } from './core/i18n';
 import {
+  createCanvasPreviewObjectUrl,
   decodeImageToNormalizedCanvas,
   processToDvJpeg,
   type CropAdjustment,
@@ -144,6 +145,7 @@ export default function App() {
   const uploadCardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const cropSeqRef = useRef(0);
 
   const lang = LANGUAGES[language];
 
@@ -158,7 +160,7 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync RTL/LTR & language attribute on <html>
+  // Sync RTL/LTR & language attribute on <html> and refresh report localization
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang.code;
@@ -168,6 +170,23 @@ export default function App() {
     } catch {
       // ignore
     }
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            report: buildValidationReport({
+              sourceMeta: prev.sourceMeta,
+              faceResult: prev.faceResult,
+              quality: prev.quality,
+              lighting: prev.lighting,
+              background: prev.background,
+              processed: prev.processed,
+              profile: DV_STANDARD_PROFILE,
+              langCode: language,
+            }),
+          }
+        : null
+    );
   }, [lang.code, lang.dir, language]);
 
   // Sync static-mode class for reduced motion
@@ -175,22 +194,67 @@ export default function App() {
     document.documentElement.classList.toggle('static-mode', reducedMotion);
   }, [reducedMotion]);
 
-  // Automatic background GitHub update check on startup
-  const runUpdateCheck = useCallback(() => {
+  const updateStatusRef = useRef(updateState.status);
+  updateStatusRef.current = updateState.status;
+  const lastUpdateCheckAtRef = useRef(0);
+  const activeUpdateAbortRef = useRef<AbortController | null>(null);
+
+  // Automatic background GitHub update check (startup + periodic every 30 min + on reconnect)
+  const runUpdateCheck = useCallback((isManual = false) => {
+    const status = updateStatusRef.current;
+    if (status === 'checking' || status === 'downloading' || (status === 'ready' && !isManual)) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && !isManual) {
+      return;
+    }
+
+    const now = Date.now();
+    // Respect 10-minute cooldown for automatic checks
+    if (!isManual && now - lastUpdateCheckAtRef.current < 10 * 60 * 1000) {
+      return;
+    }
+
+    lastUpdateCheckAtRef.current = now;
+    activeUpdateAbortRef.current?.abort();
     const controller = new AbortController();
-    setUpdateBannerDismissed(false);
+    activeUpdateAbortRef.current = controller;
+
+    if (isManual) {
+      setUpdateBannerDismissed(false);
+    }
+
     void checkAndDownloadGitHubUpdate((nextState) => {
+      if (nextState.status === 'downloading' || nextState.status === 'ready') {
+        setUpdateBannerDismissed(false);
+      }
       setUpdateState(nextState);
     }, controller.signal);
-    return () => controller.abort();
   }, []);
 
   useEffect(() => {
     if (!autoUpdateEnabled) return;
-    const timer = setTimeout(() => {
-      runUpdateCheck();
+
+    const initialTimer = setTimeout(() => {
+      runUpdateCheck(false);
     }, 1200);
-    return () => clearTimeout(timer);
+
+    // Periodic background check every 30 minutes
+    const periodicTimer = setInterval(() => {
+      runUpdateCheck(false);
+    }, 30 * 60 * 1000);
+
+    const handleOnline = () => {
+      runUpdateCheck(false);
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(periodicTimer);
+      window.removeEventListener('online', handleOnline);
+      activeUpdateAbortRef.current?.abort();
+    };
   }, [autoUpdateEnabled, runUpdateCheck]);
 
   // Clean up object URLs on unmount or session replacement
@@ -199,8 +263,11 @@ export default function App() {
       if (session?.processed.objectUrl) {
         URL.revokeObjectURL(session.processed.objectUrl);
       }
+      if (session?.originalDataUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(session.originalDataUrl);
+      }
     };
-  }, [session?.processed.objectUrl]);
+  }, [session?.processed.objectUrl, session?.originalDataUrl]);
 
   const handleToggleAutoUpdate = (val: boolean) => {
     setAutoUpdateEnabled(val);
@@ -306,7 +373,7 @@ export default function App() {
         target.file,
         target.meta
       );
-      const originalDataUrl = sourceCanvas.toDataURL('image/png');
+      const originalDataUrl = await createCanvasPreviewObjectUrl(sourceCanvas);
       const normalizedMeta: ParsedImageMetadata = {
         ...target.meta,
         width: sourceCanvas.width,
@@ -352,10 +419,14 @@ export default function App() {
         background,
         processed,
         profile: DV_STANDARD_PROFILE,
+        langCode: language,
       });
 
       if (session?.processed.objectUrl) {
         URL.revokeObjectURL(session.processed.objectUrl);
+      }
+      if (session?.originalDataUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(session.originalDataUrl);
       }
 
       setCropAdjustment(initialAdjustment);
@@ -399,6 +470,8 @@ export default function App() {
     if (!session) return;
     setSaveResult(null);
 
+    const seq = ++cropSeqRef.current;
+
     try {
       const nextProcessed = await processToDvJpeg(
         session.sourceCanvas,
@@ -407,6 +480,12 @@ export default function App() {
         nextAdj,
         DV_STANDARD_PROFILE
       );
+
+      if (seq !== cropSeqRef.current) {
+        URL.revokeObjectURL(nextProcessed.objectUrl);
+        return;
+      }
+
       const nextReport = buildValidationReport({
         sourceMeta: session.sourceMeta,
         faceResult: session.faceResult,
@@ -415,6 +494,7 @@ export default function App() {
         background: session.background,
         processed: nextProcessed,
         profile: DV_STANDARD_PROFILE,
+        langCode: language,
       });
 
       URL.revokeObjectURL(session.processed.objectUrl);
@@ -891,7 +971,7 @@ export default function App() {
         autoUpdateEnabled={autoUpdateEnabled}
         onToggleAutoUpdate={handleToggleAutoUpdate}
         updateState={updateState}
-        onManualUpdateCheck={runUpdateCheck}
+        onManualUpdateCheck={() => runUpdateCheck(true)}
         platform={platformAdapter.platform}
         version={APP_VERSION}
       />

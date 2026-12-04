@@ -106,10 +106,14 @@ export function analyzeImageQuality(
   // Dynamic range p05..p95
   let accum = 0;
   let p05 = 0;
+  let foundP05 = false;
   let p95 = 255;
   for (let b = 0; b < 256; b++) {
     accum += histogram[b];
-    if (accum >= totalPixels * 0.05 && p05 === 0) p05 = b;
+    if (!foundP05 && accum >= totalPixels * 0.05) {
+      p05 = b;
+      foundP05 = true;
+    }
     if (accum >= totalPixels * 0.95) {
       p95 = b;
       break;
@@ -284,6 +288,7 @@ export function analyzeBackground(
   const faceX1 = headBox ? headBox.x + headBox.width * 1.35 : width * 0.75;
   const faceY0 = headBox ? Math.max(0, headBox.y - headBox.height * 0.18) : height * 0.18;
   const shoulderY = headBox ? headBox.y + headBox.height * 1.15 : height * 0.72;
+  const torsoMargin = headBox ? headBox.width * 0.45 : width * 0.12;
 
   const stepX = Math.max(2, Math.floor(width / 120));
   const stepY = Math.max(2, Math.floor(height / 120));
@@ -307,7 +312,7 @@ export function analyzeBackground(
     for (let x = 4; x < width - 4; x += stepX) {
       // Exclude head + torso column below shoulderY
       const inHead = x >= faceX0 && x <= faceX1 && y >= faceY0;
-      const inTorso = y >= shoulderY && x >= faceX0 - width * 0.12 && x <= faceX1 + width * 0.12;
+      const inTorso = y >= shoulderY && x >= faceX0 - torsoMargin && x <= faceX1 + torsoMargin;
       if (inHead || inTorso) continue;
 
       const idx = (y * width + x) * 4;
