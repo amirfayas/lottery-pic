@@ -2,7 +2,8 @@
 name = "lottery-pic"
 version = "1.0.0"
 description = "Intelligent offline U.S. DV Lottery photograph preparation and validation desktop application"
-authors = ["Lottery Pic"]
+authors = ["amirfayas"]
+repository = "https://github.com/amirfayas/lottery-pic"
 edition = "2021"
 
 [build-dependencies]
@@ -11,5 +12,7 @@ tauri-build = { version = "2.0.0", features = [] }
 [dependencies]
 tauri = { version = "2.0.0", features = [] }
 rfd = "0.15"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+futures-util = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -1,0 +1,67 @@
+name: Build & Release Windows x64 Portable
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v1.0.1)'
+        required: true
+        default: 'v1.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install npm dependencies & run tests
+        run: |
+          npm ci
+          npm test
+          npm run lint
+
+      - name: Generate Tauri Windows icons from app logo
+        run: |
+          npx @tauri-apps/cli icon src/assets/images/lottery_pic_logo_1796394187348.jpg
+
+      - name: Build portable Windows x64 executable
+        run: |
+          npx @tauri-apps/cli build --no-bundle
+
+      - name: Package Portable ZIP
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event.inputs.release_tag }}" -ne "") { "${{ github.event.inputs.release_tag }}" } else { "${{ github.ref_name }}" }
+          $outDir = "LotteryPic-$tag-win64-portable"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          Copy-Item "src-tauri/target/release/lottery-pic.exe" "$outDir/LotteryPic.exe"
+          Copy-Item "docs/USER_GUIDE.md" "$outDir/README.txt"
+          Compress-Archive -Path "$outDir/*" -DestinationPath "LotteryPic-$tag-win64-portable.zip" -Force
+          Copy-Item "src-tauri/target/release/lottery-pic.exe" "LotteryPic-$tag-win64.exe"
+
+      - name: Publish GitHub Release with Portable ZIP & EXE
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          name: Lottery Pic ${{ github.event.inputs.release_tag || github.ref_name }} (Windows x64 Portable)
+          files: |
+            LotteryPic-*-win64-portable.zip
+            LotteryPic-*-win64.exe
+          generate_release_notes: true

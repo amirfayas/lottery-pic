@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react';
 interface AmbientBackdropProps {
   workflowState: 'idle' | 'consent' | 'analyzing' | 'ready' | 'error';
   reducedMotion: boolean;
+  theme: 'light' | 'dark';
 }
 
-export function AmbientBackdrop({ workflowState, reducedMotion }: AmbientBackdropProps) {
+export function AmbientBackdrop({ workflowState, reducedMotion, theme }: AmbientBackdropProps) {
   const primaryGlowRef = useRef<HTMLDivElement>(null);
   const secondaryGlowRef = useRef<HTMLDivElement>(null);
 
@@ -50,6 +51,7 @@ export function AmbientBackdrop({ workflowState, reducedMotion }: AmbientBackdro
   }, [reducedMotion]);
 
   const isFocused = workflowState === 'analyzing' || workflowState === 'ready';
+  const isDark = theme === 'dark';
 
   return (
     <div
@@ -58,10 +60,11 @@ export function AmbientBackdrop({ workflowState, reducedMotion }: AmbientBackdro
     >
       {/* Subtle architectural coordinate grid */}
       <div
-        className="absolute inset-0 opacity-[0.03]"
+        className={isDark ? 'absolute inset-0 opacity-[0.03]' : 'absolute inset-0 opacity-[0.04]'}
         style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(148,163,184,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.6) 1px, transparent 1px)',
+          backgroundImage: isDark
+            ? 'linear-gradient(to right, rgba(148,163,184,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.6) 1px, transparent 1px)'
+            : 'linear-gradient(to right, rgba(100,116,139,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(100,116,139,0.45) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
         }}
       />
@@ -71,9 +74,10 @@ export function AmbientBackdrop({ workflowState, reducedMotion }: AmbientBackdro
         ref={primaryGlowRef}
         className="absolute -top-48 left-1/4 h-[620px] w-[620px] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
-          opacity: isFocused ? 0.35 : 0.75,
-          background:
-            'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(37, 99, 235, 0.06) 42%, transparent 72%)',
+          opacity: isFocused ? 0.35 : 0.8,
+          background: isDark
+            ? 'radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(37, 99, 235, 0.06) 42%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, rgba(59, 130, 246, 0.05) 42%, transparent 72%)',
         }}
       />
 
@@ -82,9 +86,10 @@ export function AmbientBackdrop({ workflowState, reducedMotion }: AmbientBackdro
         ref={secondaryGlowRef}
         className="absolute -bottom-48 right-1/5 h-[560px] w-[560px] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
-          opacity: isFocused ? 0.25 : 0.65,
-          background:
-            'radial-gradient(circle, rgba(139, 92, 246, 0.11) 0%, rgba(59, 130, 246, 0.04) 48%, transparent 74%)',
+          opacity: isFocused ? 0.25 : 0.7,
+          background: isDark
+            ? 'radial-gradient(circle, rgba(139, 92, 246, 0.11) 0%, rgba(59, 130, 246, 0.04) 48%, transparent 74%)'
+            : 'radial-gradient(circle, rgba(139, 92, 246, 0.09) 0%, rgba(56, 189, 248, 0.04) 48%, transparent 74%)',
         }}
       />
     </div>

@@ -10,6 +10,7 @@ import {
 } from '../src/core/cvAnalysis.ts';
 import { computeOptimalDvCrop } from '../src/core/imageProcessor.ts';
 import { buildValidationReport } from '../src/core/validationEngine.ts';
+import { compareSemver } from '../src/core/updater.ts';
 import type { HeadMetrics } from '../src/core/faceAnalyzer.ts';
 
 function makeFakeImageData(
@@ -373,3 +374,11 @@ test('validation engine passes compliant output and blocks saving on multiple fa
   assert.equal(multiFaceReport.overallTechnicalReady, false);
   assert.ok(multiFaceReport.counts.fail >= 1);
 });
+
+test('compares GitHub release semver tags accurately', () => {
+  assert.equal(compareSemver('v1.0.1', '1.0.0'), 1);
+  assert.equal(compareSemver('v1.2.0', '1.0.9'), 1);
+  assert.equal(compareSemver('v1.0.0', '1.0.0'), 0);
+  assert.equal(compareSemver('v0.9.9', '1.0.0'), -1);
+});
+

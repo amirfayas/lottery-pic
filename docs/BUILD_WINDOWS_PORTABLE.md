@@ -49,3 +49,14 @@ Create a clean folder `LotteryPic-Portable-win64/` containing:
 - `README.txt` (usage & offline verification notes)
 
 Compress `LotteryPic-Portable-win64/` into `LotteryPic-v1.0.0-win64-portable.zip`. Users simply extract and double-click `lottery-pic.exe` with no installer and no administrator privileges.
+
+---
+
+## Automated GitHub Releases (`amirfayas/lottery-pic`)
+
+A GitHub Actions workflow is included at `.github/workflows/release-windows-portable.yml`.
+
+1. Push your updated code to `https://github.com/amirfayas/lottery-pic`.
+2. Push a version tag (e.g. `git tag v1.0.1 && git push origin v1.0.1`) **or** trigger **Actions → Build & Release Windows x64 Portable → Run workflow** on GitHub.
+3. GitHub Actions automatically compiles the Windows x64 executable with the embedded logo icon, packages `LotteryPic-vX.Y.Z-win64-portable.zip` and `LotteryPic-vX.Y.Z-win64.exe`, and publishes them to **GitHub Releases** so you can download them directly and existing apps auto-update in the background.
+

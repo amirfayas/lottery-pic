@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F1C36" />
+      <stop offset="100%" stop-color="#070C17" />
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="20" y1="18" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="20" y1="42" x2="48" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#bgGrad)" stroke="#1E3A5F" stroke-width="2" />
+  <!-- Optical framing corners -->
+  <path d="M16 23V16H23" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M41 16H48V23" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M16 41V48H23" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Geometric portrait -->
+  <circle cx="32" cy="25.5" r="6.8" fill="url(#cyanGrad)" />
+  <path d="M21.5 41.5C23.4 36.4 27.3 34 32 34C36.7 34 40.6 36.4 42.5 41.5C39.6 43.8 36 45 32 45C28 45 24.4 43.8 21.5 41.5Z" fill="url(#cyanGrad)" />
+  <!-- Verification arc & checkmark -->
+  <path d="M19.5 43.5C23.1 47.4 28.4 49.4 33.8 48.7C41.8 47.7 48.1 41.4 49.1 33.4" stroke="url(#emeraldGrad)" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M41.5 44.5L44.2 47.2L49.5 41.5" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

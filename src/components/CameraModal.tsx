@@ -85,16 +85,18 @@ export function CameraModal({ onCapture, onClose }: CameraModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Camera Capture"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-lg rounded-xl border border-slate-700/80 bg-[#0F1625] overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-semibold text-slate-100">Local Camera Capture</h2>
+      <div className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0F1625] overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Local Camera Capture
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close camera"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -102,19 +104,18 @@ export function CameraModal({ onCapture, onClose }: CameraModalProps) {
 
         <div className="p-5 space-y-4">
           {error ? (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 flex items-start gap-3 text-sm text-red-200">
-              <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+            <div className="rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4 flex items-start gap-3 text-sm text-red-700 dark:text-red-200">
+              <AlertCircle className="h-5 w-5 text-red-500 dark:text-red-400 shrink-0 mt-0.5" />
               <p>{error}</p>
             </div>
           ) : (
-            <div className="relative aspect-square w-full max-h-[380px] mx-auto rounded-lg overflow-hidden bg-slate-950 border border-slate-800">
+            <div className="relative aspect-square w-full max-h-[380px] mx-auto rounded-lg overflow-hidden bg-slate-950 border border-slate-300 dark:border-slate-800">
               <video
                 ref={videoRef}
                 playsInline
                 muted
                 className="w-full h-full object-cover"
               />
-              {/* Alignment guide overlay */}
               <svg
                 viewBox="0 0 100 100"
                 className="pointer-events-none absolute inset-0 w-full h-full"
@@ -141,7 +142,7 @@ export function CameraModal({ onCapture, onClose }: CameraModalProps) {
             </div>
           )}
 
-          <p className="text-xs text-slate-400 text-center">
+          <p className="text-xs text-slate-600 dark:text-slate-400 text-center">
             Stand in front of a plain white or off-white wall with even front lighting and a neutral expression.
           </p>
 
@@ -149,7 +150,7 @@ export function CameraModal({ onCapture, onClose }: CameraModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-700 text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors"
+              className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               Cancel
             </button>
@@ -157,7 +158,7 @@ export function CameraModal({ onCapture, onClose }: CameraModalProps) {
               type="button"
               disabled={!ready || !!error}
               onClick={handleSnap}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-sky-500 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-xs font-semibold text-white dark:text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Camera className="h-4 w-4" />
               <span>Capture Photo</span>

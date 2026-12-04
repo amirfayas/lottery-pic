@@ -51,7 +51,6 @@ export function PhotoViewport({
   const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
   const sliderContainerRef = useRef<HTMLDivElement>(null);
 
-  // Generate an exact crop preview from the original image for the Before/After slider
   useEffect(() => {
     let active = true;
     const img = new Image();
@@ -140,20 +139,19 @@ export function PhotoViewport({
         className="pointer-events-none absolute inset-0 w-full h-full"
         aria-hidden="true"
       >
-        {/* Official Eye Line Allowed Band: 56% - 69% from bottom => Y = 186..264 from top */}
         <rect
           x="0"
           y="186"
           width="600"
           height="78"
-          fill="rgba(56, 189, 248, 0.10)"
+          fill="rgba(14, 165, 233, 0.12)"
         />
         <line
           x1="0"
           y1="186"
           x2="600"
           y2="186"
-          stroke="rgba(56, 189, 248, 0.55)"
+          stroke="rgba(14, 165, 233, 0.65)"
           strokeWidth="1"
           strokeDasharray="6 4"
         />
@@ -162,44 +160,41 @@ export function PhotoViewport({
           y1="264"
           x2="600"
           y2="264"
-          stroke="rgba(56, 189, 248, 0.55)"
+          stroke="rgba(14, 165, 233, 0.65)"
           strokeWidth="1"
           strokeDasharray="6 4"
         />
         <text
           x="12"
           y="201"
-          fill="rgba(186, 230, 253, 0.9)"
+          fill="rgba(2, 132, 199, 0.9)"
           fontSize="13"
           fontFamily="JetBrains Mono, monospace"
         >
           EYE ZONE (56–69% FROM BOTTOM)
         </text>
 
-        {/* Center vertical axis */}
         <line
           x1="300"
           y1="0"
           x2="300"
           y2="600"
-          stroke="rgba(148, 163, 184, 0.35)"
+          stroke="rgba(100, 116, 139, 0.35)"
           strokeWidth="1"
           strokeDasharray="4 4"
         />
 
-        {/* Reference oval */}
         <ellipse
           cx="300"
           cy="278"
           rx="126"
           ry="177"
           fill="none"
-          stroke="rgba(56, 189, 248, 0.45)"
+          stroke="rgba(14, 165, 233, 0.5)"
           strokeWidth="1.25"
           strokeDasharray="5 5"
         />
 
-        {/* Detected subject lines */}
         {crownFraction !== null && chinFraction !== null && (
           <>
             <line
@@ -207,7 +202,7 @@ export function PhotoViewport({
               y1={crownFraction * 600}
               x2="450"
               y2={crownFraction * 600}
-              stroke="rgba(16, 185, 129, 0.85)"
+              stroke="rgba(16, 185, 129, 0.9)"
               strokeWidth="1.5"
             />
             <line
@@ -215,7 +210,7 @@ export function PhotoViewport({
               y1={chinFraction * 600}
               x2="450"
               y2={chinFraction * 600}
-              stroke="rgba(16, 185, 129, 0.85)"
+              stroke="rgba(16, 185, 129, 0.9)"
               strokeWidth="1.5"
             />
           </>
@@ -226,7 +221,7 @@ export function PhotoViewport({
             y1={eyeTopFraction * 600}
             x2="490"
             y2={eyeTopFraction * 600}
-            stroke="rgba(56, 189, 248, 0.95)"
+            stroke="rgba(2, 132, 199, 0.95)"
             strokeWidth="1.75"
           />
         )}
@@ -235,14 +230,13 @@ export function PhotoViewport({
   };
 
   return (
-    <section className="flex flex-col rounded-xl border border-slate-800/90 bg-[#0D1321]/90 overflow-hidden">
+    <section className="flex flex-col rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#0D1321]/90 overflow-hidden shadow-sm dark:shadow-none">
       {/* Top Viewport Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-800/80 bg-slate-950/40">
-        {/* Segmented View Mode Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/90 dark:bg-slate-950/40">
         <div
           role="tablist"
           aria-label="Preview mode"
-          className="flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-800"
+          className="flex items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-900/90 border border-slate-300/70 dark:border-slate-800"
         >
           {(
             [
@@ -260,8 +254,8 @@ export function PhotoViewport({
               onClick={() => setMode(key)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 mode === key
-                  ? 'bg-sky-500 text-slate-950 font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                  ? 'bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 font-semibold shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               {label}
@@ -269,7 +263,6 @@ export function PhotoViewport({
           ))}
         </div>
 
-        {/* Overlay & Zoom Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -277,8 +270,8 @@ export function PhotoViewport({
             aria-pressed={showGuides}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showGuides
-                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                : 'border-slate-700/80 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                ? 'border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                : 'border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -292,8 +285,8 @@ export function PhotoViewport({
               aria-pressed={showLandmarks}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 showLandmarks
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-slate-700/80 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                  ? 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               <Eye className="h-3.5 w-3.5" />
@@ -307,32 +300,32 @@ export function PhotoViewport({
             aria-pressed={showCropTune}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showCropTune
-                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                : 'border-slate-700/80 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                ? 'border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                : 'border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Sliders className="h-3.5 w-3.5" />
-            <span>Adjust Crop</span>
+            <span>{lang.workspace.adjustCrop}</span>
           </button>
 
           {(mode === 'prepared' || mode === 'original') && (
-            <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900/70">
+            <div className="flex items-center rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/70">
               <button
                 type="button"
                 aria-label={lang.workspace.zoomOut}
                 onClick={() => setZoom((z) => Math.max(0.75, Math.round((z - 0.25) * 100) / 100))}
-                className="p-1.5 text-slate-300 hover:text-white transition-colors"
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
-              <span className="px-2 text-xs font-mono tabular-nums text-slate-300">
+              <span className="px-2 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 aria-label={lang.workspace.zoomIn}
                 onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
-                className="p-1.5 text-slate-300 hover:text-white transition-colors"
+                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
@@ -341,7 +334,7 @@ export function PhotoViewport({
                   type="button"
                   aria-label={lang.workspace.resetView}
                   onClick={handleResetView}
-                  className="p-1.5 border-l border-slate-800 text-slate-300 hover:text-white transition-colors"
+                  className="p-1.5 border-s border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -352,7 +345,7 @@ export function PhotoViewport({
           <button
             type="button"
             onClick={onRequestNewPhoto}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
             <Upload className="h-3.5 w-3.5" />
             <span>{lang.workspace.replacePhoto}</span>
@@ -361,13 +354,13 @@ export function PhotoViewport({
       </div>
 
       {/* Main Inspection Canvas */}
-      <div className="relative flex-1 min-h-[440px] lg:min-h-[540px] flex items-center justify-center bg-[#080C15]/80 p-5 sm:p-7 overflow-hidden">
+      <div className="relative flex-1 min-h-[440px] lg:min-h-[540px] flex items-center justify-center bg-slate-100/80 dark:bg-[#080C15]/80 p-5 sm:p-7 overflow-hidden">
         {mode === 'prepared' && (
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            className={`relative w-full max-w-[460px] aspect-square rounded-lg border border-slate-700/80 bg-white overflow-hidden shadow-xl ${
+            className={`relative w-full max-w-[460px] aspect-square rounded-lg border border-slate-300 dark:border-slate-700/80 bg-white overflow-hidden shadow-md dark:shadow-xl ${
               zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
             }`}
           >
@@ -394,7 +387,7 @@ export function PhotoViewport({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            className={`relative max-w-full max-h-[500px] flex items-center justify-center rounded-lg border border-slate-800 studio-checkerboard overflow-hidden ${
+            className={`relative max-w-full max-h-[500px] flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-800 studio-checkerboard overflow-hidden ${
               zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
             }`}
           >
@@ -415,7 +408,6 @@ export function PhotoViewport({
                 viewBox={`0 0 ${sourceMeta.width || 1} ${sourceMeta.height || 1}`}
                 className="pointer-events-none absolute inset-0 w-full h-full"
               >
-                {/* Show exact crop region */}
                 {showGuides && (
                   <rect
                     x={crop.x}
@@ -423,12 +415,11 @@ export function PhotoViewport({
                     width={crop.size}
                     height={crop.size}
                     fill="none"
-                    stroke="#38BDF8"
+                    stroke="#0284C7"
                     strokeWidth={Math.max(2, sourceMeta.width * 0.004)}
                     strokeDasharray={`${sourceMeta.width * 0.012} ${sourceMeta.width * 0.008}`}
                   />
                 )}
-                {/* Show 68 landmarks & head box */}
                 {showLandmarks && head && (
                   <>
                     <rect
@@ -465,13 +456,15 @@ export function PhotoViewport({
         {mode === 'side-by-side' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-4xl items-center">
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span className="font-medium text-slate-200">Original Source</span>
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-medium text-slate-900 dark:text-slate-200">
+                  {lang.workspace.originalTab}
+                </span>
                 <span className="font-mono tabular-nums">
                   {sourceMeta.width} × {sourceMeta.height} px · {sourceMeta.format}
                 </span>
               </div>
-              <div className="aspect-square w-full rounded-lg border border-slate-800 bg-slate-950/70 flex items-center justify-center overflow-hidden p-2">
+              <div className="aspect-square w-full rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/70 flex items-center justify-center overflow-hidden p-2">
                 <div className="relative max-w-full max-h-full">
                   <img
                     src={originalDataUrl}
@@ -490,7 +483,7 @@ export function PhotoViewport({
                         width={crop.size}
                         height={crop.size}
                         fill="none"
-                        stroke="#38BDF8"
+                        stroke="#0284C7"
                         strokeWidth={Math.max(2, sourceMeta.width * 0.005)}
                       />
                     </svg>
@@ -500,13 +493,15 @@ export function PhotoViewport({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span className="font-medium text-slate-200">Prepared DV Output</span>
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-medium text-slate-900 dark:text-slate-200">
+                  {lang.workspace.preparedTab}
+                </span>
                 <span className="font-mono tabular-nums">
                   600 × 600 px · JPEG · {(processed.exportedBytes.length / 1024).toFixed(1)} KB
                 </span>
               </div>
-              <div className="aspect-square w-full rounded-lg border border-slate-700 bg-white relative overflow-hidden">
+              <div className="aspect-square w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white relative overflow-hidden">
                 <img
                   src={processed.objectUrl}
                   alt="Prepared 600 by 600 DV photograph"
@@ -521,12 +516,13 @@ export function PhotoViewport({
 
         {mode === 'slider' && (
           <div className="space-y-2 w-full max-w-[460px]">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Left: Original Crop</span>
-              <span>Right: Prepared 600×600 JPEG</span>
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+              <span>{lang.workspace.originalTab}</span>
+              <span>{lang.workspace.preparedTab}</span>
             </div>
             <div
               ref={sliderContainerRef}
+              dir="ltr"
               onPointerDown={(e) => {
                 handleSliderDrag(e.clientX);
                 (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -534,9 +530,8 @@ export function PhotoViewport({
               onPointerMove={(e) => {
                 if (e.buttons === 1) handleSliderDrag(e.clientX);
               }}
-              className="relative aspect-square w-full rounded-lg border border-slate-700 bg-white overflow-hidden select-none cursor-ew-resize"
+              className="relative aspect-square w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white overflow-hidden select-none cursor-ew-resize"
             >
-              {/* Prepared Output (Base) */}
               <img
                 src={processed.objectUrl}
                 alt="Prepared output"
@@ -545,7 +540,6 @@ export function PhotoViewport({
                 draggable={false}
               />
 
-              {/* Original Cropped Region (Clipped on left) */}
               {croppedOriginalUrl && (
                 <div
                   className="absolute inset-0 overflow-hidden"
@@ -563,12 +557,11 @@ export function PhotoViewport({
 
               {renderDvGuideOverlay()}
 
-              {/* Divider handle */}
               <div
-                className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.75)]"
                 style={{ left: `${sliderPos}%` }}
               >
-                <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-8 w-8 rounded-full border border-sky-300 bg-slate-950/90 text-sky-300 flex items-center justify-center shadow-lg">
+                <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-8 w-8 rounded-full border border-sky-400 bg-slate-900/90 text-sky-300 flex items-center justify-center shadow-lg">
                   <Move className="h-3.5 w-3.5" />
                 </div>
               </div>
@@ -579,24 +572,24 @@ export function PhotoViewport({
 
       {/* Optional Fine-Tune Framing Controls */}
       {showCropTune && (
-        <div className="border-t border-slate-800 bg-slate-950/70 px-5 py-3.5 space-y-3">
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-5 py-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-200">
-              Square Crop Framing Adjustment (No Pixel Alteration)
+            <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+              {lang.workspace.adjustCrop}
             </span>
             <button
               type="button"
               onClick={() => onChangeCropAdjustment({ panX: 0, panY: 0, zoom: 1 })}
-              className="text-xs text-sky-400 hover:text-sky-300 transition-colors"
+              className="text-xs text-sky-600 dark:text-sky-400 hover:underline transition-colors"
             >
-              Auto-Center to DV Spec
+              {lang.workspace.resetView}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <label className="space-y-1">
-              <div className="flex justify-between text-slate-400">
-                <span>Crop Zoom</span>
-                <span className="font-mono tabular-nums text-slate-200">
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span>Zoom</span>
+                <span className="font-mono tabular-nums text-slate-900 dark:text-slate-200">
                   {Math.round(cropAdjustment.zoom * 100)}%
                 </span>
               </div>
@@ -612,13 +605,13 @@ export function PhotoViewport({
                     zoom: Number(e.target.value),
                   })
                 }
-                className="w-full accent-sky-400"
+                className="w-full accent-sky-600 dark:accent-sky-400"
               />
             </label>
             <label className="space-y-1">
-              <div className="flex justify-between text-slate-400">
-                <span>Horizontal Shift</span>
-                <span className="font-mono tabular-nums text-slate-200">
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span>Pan X</span>
+                <span className="font-mono tabular-nums text-slate-900 dark:text-slate-200">
                   {Math.round(cropAdjustment.panX * 100)}%
                 </span>
               </div>
@@ -634,13 +627,13 @@ export function PhotoViewport({
                     panX: Number(e.target.value),
                   })
                 }
-                className="w-full accent-sky-400"
+                className="w-full accent-sky-600 dark:accent-sky-400"
               />
             </label>
             <label className="space-y-1">
-              <div className="flex justify-between text-slate-400">
-                <span>Vertical Shift</span>
-                <span className="font-mono tabular-nums text-slate-200">
+              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <span>Pan Y</span>
+                <span className="font-mono tabular-nums text-slate-900 dark:text-slate-200">
                   {Math.round(cropAdjustment.panY * 100)}%
                 </span>
               </div>
@@ -656,7 +649,7 @@ export function PhotoViewport({
                     panY: Number(e.target.value),
                   })
                 }
-                className="w-full accent-sky-400"
+                className="w-full accent-sky-600 dark:accent-sky-400"
               />
             </label>
           </div>
@@ -664,9 +657,11 @@ export function PhotoViewport({
       )}
 
       {/* Unboxed File Metadata Bar (Zero-Pill) */}
-      <div className="border-t border-slate-800/80 bg-slate-950/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <div className="border-t border-slate-200 dark:border-slate-800/80 bg-slate-50/90 dark:bg-slate-950/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="font-medium text-slate-200 truncate max-w-[220px]">{fileName}</span>
+          <span className="font-medium text-slate-900 dark:text-slate-200 truncate max-w-[220px]">
+            {fileName}
+          </span>
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums">
             {(sourceMeta.fileSizeBytes / 1024).toFixed(1)} KB
@@ -680,7 +675,7 @@ export function PhotoViewport({
           <span aria-hidden="true">·</span>
           <span>{sourceMeta.colorSpace}</span>
         </div>
-        <span className="text-slate-500">Original preserved untouched</span>
+        <span className="text-slate-500">{lang.workspace.originalPreserved}</span>
       </div>
     </section>
   );
