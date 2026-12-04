@@ -1,0 +1,6 @@
+{
+  "name": "Lottery Pic",
+  "description": "Intelligent offline U.S. Diversity Visa (DV) Lottery photograph analysis, authenticity-preserving technical preparation, and official specification validation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
